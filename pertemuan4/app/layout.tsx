@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Navbar from "@/app/components/navbar";
@@ -14,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KopiKampus | Katalog Menu",
-  description: "Kelola menu KopiKampus dan temukan inspirasi resep.",
+  title: "Dapur Jelajah | Katalog Kuliner",
+  description: "Kelola menu kuliner rumahan dan temukan inspirasi resep.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -25,7 +26,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#faf8f3] text-stone-900">
-        <Navbar />
+        <Suspense
+          fallback={
+            <header
+              aria-hidden="true"
+              className="min-h-14 border-b border-stone-200 bg-white"
+            />
+          }
+        >
+          <Navbar />
+        </Suspense>
         {children}
       </body>
     </html>

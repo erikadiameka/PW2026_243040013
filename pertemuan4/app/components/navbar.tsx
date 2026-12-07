@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/", label: "Katalog Menu" },
+  { href: "/", label: "Katalog Kuliner" },
   { href: "/inspirasi", label: "Inspirasi Resep (API Publik)" },
   { href: "/api/menu", label: "JSON API" },
 ];
@@ -20,9 +20,9 @@ export default function Navbar() {
       >
         <Link href="/" className="flex items-center gap-2.5 font-bold text-stone-900">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-900 text-sm text-white">
-            K
+            D
           </span>
-          <span>KopiKampus</span>
+          <span>Dapur Jelajah</span>
         </Link>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-stone-600 sm:text-sm">
           {links.map(({ href, label }) => {

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Menu } from "@/lib/menu-store";
 
-const kategoriMenu = ["Semua", "Kopi", "Non-Kopi", "Camilan"];
+const kategoriMenu = ["Semua", "Makanan", "Minuman", "Camilan"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -52,6 +52,8 @@ export default function MenuManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [editingPriceId, setEditingPriceId] = useState<number | null>(null);
+  const [priceInput, setPriceInput] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [kategori, setKategori] = useState("Semua");
@@ -170,6 +172,34 @@ export default function MenuManager() {
     }
   }
 
+  async function ubahHarga(event: FormEvent<HTMLFormElement>, item: Menu) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    setBusyId(item.id);
+    try {
+      const response = await fetch(`/api/menu/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ harga: Number(priceInput) }),
+      });
+      const updated = await getApiData(response, isMenu);
+      setMenu((current) =>
+        current.map((entry) => (entry.id === updated.id ? updated : entry)),
+      );
+      setEditingPriceId(null);
+      setSuccess(`Harga ${updated.nama} berhasil diperbarui.`);
+    } catch (updateError) {
+      setError(
+        updateError instanceof Error
+          ? updateError.message
+          : "Harga menu gagal diubah.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function hapusMenu(item: Menu) {
     setError("");
     setSuccess("");
@@ -207,11 +237,11 @@ export default function MenuManager() {
             id="judul-manajemen"
             className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl"
           >
-            Manajemen Menu KopiKampus
+            Katalog Kuliner Dapur Jelajah
           </h1>
           <p className="mt-1 text-xs text-stone-600 sm:text-sm">
-            Kelola daftar minuman dan camilan secara langsung melalui Route
-            Handler <code>/api/menu</code>
+            Kelola makanan, minuman, dan camilan melalui Route Handler{" "}
+            <code>/api/menu</code>
           </p>
         </div>
         <div className="flex gap-2">
@@ -258,7 +288,7 @@ export default function MenuManager() {
               name="nama"
               required
               maxLength={80}
-              placeholder="Contoh: Caramel Macchiato"
+              placeholder="Contoh: Nasi Uduk Komplit"
               className="h-[30px] w-full rounded-lg border border-stone-300 bg-stone-50 px-2.5 text-xs outline-none placeholder:text-stone-400 focus:border-stone-500 focus:bg-white"
             />
           </div>
@@ -273,11 +303,11 @@ export default function MenuManager() {
               id="kategori"
               name="kategori"
               required
-              defaultValue="Kopi"
+              defaultValue="Makanan"
               className="h-[30px] w-full rounded-lg border border-stone-300 bg-stone-50 px-2.5 text-xs outline-none focus:border-stone-500 focus:bg-white"
             >
-              <option>Kopi</option>
-              <option>Non-Kopi</option>
+              <option>Makanan</option>
+              <option>Minuman</option>
               <option>Camilan</option>
             </select>
           </div>
@@ -294,7 +324,7 @@ export default function MenuManager() {
               type="number"
               required
               min="1"
-              step="500"
+              step="1"
               placeholder="25000"
               className="h-[30px] w-full rounded-lg border border-stone-300 bg-stone-50 px-2.5 text-xs outline-none placeholder:text-stone-400 focus:border-stone-500 focus:bg-white"
             />
@@ -319,7 +349,7 @@ export default function MenuManager() {
             type="search"
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Cari nama menu, misalnya latte atau matcha..."
+            placeholder="Cari nama menu, misalnya nasi goreng..."
             className="h-[30px] min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 text-xs outline-none placeholder:text-stone-400 focus:border-stone-500"
           />
           <button
@@ -388,9 +418,44 @@ export default function MenuManager() {
                   <h2 className="mt-0.5 text-sm font-bold leading-5 text-stone-900">
                     {item.nama}
                   </h2>
-                  <p className="text-sm font-bold text-stone-700">
-                    {formatRupiah(item.harga)}
-                  </p>
+                  {editingPriceId === item.id ? (
+                    <form
+                      onSubmit={(event) => void ubahHarga(event, item)}
+                      className="mt-1 flex items-center gap-1.5"
+                    >
+                      <label className="sr-only" htmlFor={`harga-${item.id}`}>
+                        Harga baru untuk {item.nama}
+                      </label>
+                      <input
+                        id={`harga-${item.id}`}
+                        type="number"
+                        min="1"
+                        step="1"
+                        required
+                        value={priceInput}
+                        onChange={(event) => setPriceInput(event.target.value)}
+                        className="h-7 w-28 rounded-md border border-stone-300 px-2 text-xs"
+                      />
+                      <button
+                        type="submit"
+                        disabled={busyId === item.id || isSaving}
+                        className="rounded-md bg-stone-900 px-2 py-1 text-[10px] font-bold text-white disabled:opacity-50"
+                      >
+                        Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingPriceId(null)}
+                        className="rounded-md border border-stone-300 px-2 py-1 text-[10px] font-semibold"
+                      >
+                        Batal
+                      </button>
+                    </form>
+                  ) : (
+                    <p className="text-sm font-bold text-stone-700">
+                      {formatRupiah(item.harga)}
+                    </p>
+                  )}
                 </div>
                 <span
                   className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
@@ -403,6 +468,19 @@ export default function MenuManager() {
                 </span>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-stone-100 pt-2">
+                {editingPriceId !== item.id && (
+                  <button
+                    type="button"
+                    disabled={busyId === item.id || isSaving}
+                    onClick={() => {
+                      setEditingPriceId(item.id);
+                      setPriceInput(String(item.harga));
+                    }}
+                    className="rounded-lg border border-stone-300 px-2.5 py-1 text-[10px] font-bold text-stone-800 transition hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Ubah Harga (PATCH)
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busyId === item.id || isSaving}
